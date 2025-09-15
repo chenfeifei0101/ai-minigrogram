@@ -1,0 +1,234 @@
+/* index.wxss - Notion风格设计 */
+
+.container {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+  padding: 80rpx 32rpx 40rpx;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+
+/* 标题区域 */
+.header {
+  margin-bottom: 80rpx;
+  text-align: center;
+  margin-top: 40rpx;
+}
+
+.title {
+  display: block;
+  font-size: 52rpx;
+  font-weight: 600;
+  color: #64748b;
+  margin-bottom: 20rpx;
+  letter-spacing: -0.5rpx;
+}
+
+.subtitle {
+  display: block;
+  font-size: 30rpx;
+  color: #94a3b8;
+  font-weight: 400;
+}
+
+/* 输入区域 */
+.input-section {
+  margin-bottom: 48rpx;
+}
+
+.input-container {
+  position: relative;
+  margin-bottom: 32rpx;
+}
+
+.input-field {
+  width: 100%;
+  min-height: 140rpx;
+  background-color: #ffffff;
+  border: 2rpx solid #e2e8f0;
+  border-radius: 16rpx;
+  padding: 28rpx 24rpx;
+  font-size: 32rpx;
+  color: #475569;
+  line-height: 1.6;
+  box-sizing: border-box;
+  transition: all 0.3s ease;
+  box-shadow: 0 2rpx 8rpx rgba(148, 163, 184, 0.1);
+}
+
+.input-field:focus {
+  border-color: #a78bfa;
+  background-color: #ffffff;
+  box-shadow: 0 4rpx 16rpx rgba(167, 139, 250, 0.15);
+}
+
+.input-counter {
+  position: absolute;
+  bottom: 16rpx;
+  right: 20rpx;
+  font-size: 24rpx;
+  color: #a0aec0;
+}
+
+.generate-btn {
+  width: 100%;
+  height: 88rpx;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border: none;
+  border-radius: 12rpx;
+  color: #ffffff;
+  font-size: 32rpx;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  box-shadow: 0 4rpx 12rpx rgba(102, 126, 234, 0.3);
+}
+
+.generate-btn:not(.loading):not([disabled]):active {
+  transform: translateY(2rpx);
+  box-shadow: 0 2rpx 8rpx rgba(102, 126, 234, 0.4);
+}
+
+.generate-btn[disabled] {
+  background: #e2e8f0;
+  color: #a0aec0;
+  box-shadow: none;
+}
+
+.generate-btn.loading {
+  background: #a0aec0;
+  box-shadow: none;
+}
+
+/* 结果展示区域 */
+.result-section {
+  margin-top: 48rpx;
+}
+
+.result-header {
+  margin-bottom: 32rpx;
+}
+
+.result-title {
+  font-size: 36rpx;
+  font-weight: 600;
+  color: #2d3748;
+}
+
+/* 加载状态 */
+.loading-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 80rpx 0;
+  background-color: #f7fafc;
+  border-radius: 16rpx;
+  border: 2rpx dashed #e2e8f0;
+}
+
+.loading-spinner {
+  width: 60rpx;
+  height: 60rpx;
+  border: 4rpx solid #e2e8f0;
+  border-top: 4rpx solid #4299e1;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin-bottom: 24rpx;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.loading-text {
+  font-size: 28rpx;
+  color: #718096;
+}
+
+/* 图片展示 */
+.image-container {
+  background-color: #f7fafc;
+  border-radius: 16rpx;
+  overflow: hidden;
+  border: 2rpx solid #e2e8f0;
+}
+
+.generated-image {
+  width: 100%;
+  max-height: 600rpx;
+  display: block;
+}
+
+.image-actions {
+  display: flex;
+  gap: 16rpx;
+  padding: 24rpx;
+  background-color: #ffffff;
+}
+
+.action-btn {
+  flex: 1;
+  height: 72rpx;
+  border-radius: 8rpx;
+  font-size: 28rpx;
+  font-weight: 500;
+  border: 2rpx solid;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.action-btn.preview {
+  background-color: #ffffff;
+  color: #4299e1;
+  border-color: #4299e1;
+}
+
+.action-btn.preview:active {
+  background-color: #ebf8ff;
+}
+
+.action-btn.save {
+  background-color: #48bb78;
+  color: #ffffff;
+  border-color: #48bb78;
+}
+
+.action-btn.save:active {
+  background-color: #38a169;
+}
+
+/* 错误提示 */
+.error-container {
+  margin-top: 32rpx;
+  padding: 24rpx;
+  background-color: #fed7d7;
+  border: 2rpx solid #fc8181;
+  border-radius: 12rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.error-text {
+  font-size: 28rpx;
+  color: #c53030;
+  flex: 1;
+}
+
+.retry-btn {
+  background-color: #c53030;
+  color: #ffffff;
+  border: none;
+  border-radius: 6rpx;
+  padding: 12rpx 24rpx;
+  font-size: 24rpx;
+  margin-left: 16rpx;
+}

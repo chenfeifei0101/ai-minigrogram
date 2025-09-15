@@ -1,0 +1,67 @@
+<!--index.wxml-->
+<view class="container">
+  <!-- 标题区域 -->
+  <view class="header">
+    <text class="title">AI 图片生成器</text>
+    <text class="subtitle">输入描述，生成精美图片</text>
+  </view>
+
+  <!-- 输入区域 -->
+  <view class="input-section">
+    <view class="input-container">
+      <textarea 
+        class="input-field" 
+        placeholder="请输入图片描述..." 
+        value="{{inputText}}"
+        bindinput="onInputChange"
+        maxlength="200"
+        auto-height
+      ></textarea>
+      <view class="input-counter">{{inputText.length}}/200</view>
+    </view>
+    
+    <button 
+      class="generate-btn {{loading ? 'loading' : ''}}" 
+      bindtap="generateImage"
+      disabled="{{loading || !inputText.trim()}}"
+    >
+      <text wx:if="{{!loading}}">生成图片</text>
+      <text wx:else>生成中...</text>
+    </button>
+  </view>
+
+  <!-- 结果展示区域 -->
+  <view class="result-section" wx:if="{{imageUrl || loading}}">
+    <view class="result-header">
+      <text class="result-title">生成结果</text>
+    </view>
+    
+    <!-- 加载状态 -->
+    <view class="loading-container" wx:if="{{loading}}">
+      <view class="loading-spinner"></view>
+      <text class="loading-text">正在生成图片，请稍候...</text>
+    </view>
+    
+    <!-- 图片展示 -->
+    <view class="image-container" wx:if="{{imageUrl && !loading}}">
+      <image 
+        class="generated-image" 
+        src="{{imageUrl}}" 
+        mode="aspectFit"
+        bindload="onImageLoad"
+        binderror="onImageError"
+        bindtap="previewImage"
+      ></image>
+      <view class="image-actions">
+        <button class="action-btn preview" bindtap="previewImage">预览</button>
+        <button class="action-btn save" bindtap="saveImage">保存</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 错误提示 -->
+  <view class="error-container" wx:if="{{errorMsg}}">
+    <text class="error-text">{{errorMsg}}</text>
+    <button class="retry-btn" bindtap="clearError">重试</button>
+  </view>
+</view>
