@@ -6,6 +6,15 @@
     "navigationBarTextStyle": "black",
     "navigationStyle": "custom"
   },
+  "networkTimeout": {
+    "request": 60000,
+    "downloadFile": 60000
+  },
+  "permission": {
+    "scope.writePhotosAlbum": {
+      "desc": "用于保存生成的图片到相册"
+    }
+  },
   "style": "v2",
   "renderer": "skyline",
   "rendererOptions": {

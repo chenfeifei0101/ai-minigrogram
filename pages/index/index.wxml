@@ -2,12 +2,12 @@
 <view class="container">
   <!-- 标题区域 -->
   <view class="header">
-    <text class="title">AI 图片生成器</text>
+    <text class="title">说词儿</text>
     <text class="subtitle">输入描述，生成精美图片</text>
   </view>
 
   <!-- 输入区域 -->
-  <view class="input-section">
+  <view class="input-section" wx:if="{{!showResult}}">
     <view class="input-container">
       <textarea 
         class="input-field" 
@@ -23,27 +23,35 @@
     <button 
       class="generate-btn {{loading ? 'loading' : ''}}" 
       bindtap="generateImage"
-      disabled="{{loading || !inputText.trim()}}"
     >
-      <text wx:if="{{!loading}}">生成图片</text>
+      <text wx:if="{{!loading}}">生成</text>
       <text wx:else>生成中...</text>
     </button>
   </view>
 
+  <!-- 蒙版加载状态 -->
+  <view class="overlay" wx:if="{{loading}}">
+    <view class="overlay-content">
+      <view class="loading-spinner-large"></view>
+      <text class="loading-title">AI正在创作中...</text>
+      <text class="loading-subtitle">{{inputText}}</text>
+      <view class="loading-progress">
+        <view class="progress-bar">
+          <view class="progress-fill" style="width: {{progress}}%"></view>
+        </view>
+        <text class="progress-text">{{progressText}}</text>
+      </view>
+    </view>
+  </view>
+
   <!-- 结果展示区域 -->
-  <view class="result-section" wx:if="{{imageUrl || loading}}">
+  <view class="result-section" wx:if="{{showResult && imageUrl && !loading}}">
     <view class="result-header">
-      <text class="result-title">生成结果</text>
+      <text class="result-title">生成完成</text>
+      <text class="result-subtitle">{{inputText}}</text>
     </view>
     
-    <!-- 加载状态 -->
-    <view class="loading-container" wx:if="{{loading}}">
-      <view class="loading-spinner"></view>
-      <text class="loading-text">正在生成图片，请稍候...</text>
-    </view>
-    
-    <!-- 图片展示 -->
-    <view class="image-container" wx:if="{{imageUrl && !loading}}">
+    <view class="image-container fade-in">
       <image 
         class="generated-image" 
         src="{{imageUrl}}" 
@@ -52,16 +60,35 @@
         binderror="onImageError"
         bindtap="previewImage"
       ></image>
-      <view class="image-actions">
-        <button class="action-btn preview" bindtap="previewImage">预览</button>
-        <button class="action-btn save" bindtap="saveImage">保存</button>
-      </view>
     </view>
+    
+    <view class="action-section">
+      <button class="action-btn preview" bindtap="previewImage">
+        <text>🔍 预览</text>
+      </button>
+      <button class="action-btn save" bindtap="saveImage">
+        <text>💾 保存</text>
+      </button>
+      <button class="action-btn regenerate" bindtap="regenerateImage">
+        <text>🔄 重新生成</text>
+      </button>
+    </view>
+    
+    <button class="back-btn" bindtap="backToInput">
+      <text>← 返回输入</text>
+    </button>
   </view>
 
   <!-- 错误提示 -->
-  <view class="error-container" wx:if="{{errorMsg}}">
-    <text class="error-text">{{errorMsg}}</text>
-    <button class="retry-btn" bindtap="clearError">重试</button>
+  <view class="error-overlay" wx:if="{{errorMsg}}">
+    <view class="error-content">
+      <text class="error-icon">⚠️</text>
+      <text class="error-title">生成失败</text>
+      <text class="error-text">{{errorMsg}}</text>
+      <view class="error-actions">
+        <button class="retry-btn" bindtap="retryGenerate">重试</button>
+        <button class="cancel-btn" bindtap="clearError">取消</button>
+      </view>
+    </view>
   </view>
 </view>

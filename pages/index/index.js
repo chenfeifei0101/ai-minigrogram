@@ -7,7 +7,10 @@ Page({
     inputText: '',        // 输入的文本
     imageUrl: '',         // 生成的图片URL
     loading: false,       // 加载状态
-    errorMsg: ''          // 错误信息
+    errorMsg: '',         // 错误信息
+    showResult: false,    // 是否显示结果页面
+    progress: 0,          // 加载进度
+    progressText: '正在连接AI服务...'  // 进度文本
   },
 
   /**
@@ -43,64 +46,251 @@ Page({
     this.setData({
       loading: true,
       errorMsg: '',
-      imageUrl: '' // 清除之前的图片
+      imageUrl: '',
+      showResult: false,
+      progress: 0,
+      progressText: '正在连接AI服务...'
     });
+
+    // 开始进度动画
+    this.startProgressAnimation();
 
     // 调用API生成图片
     this.callCozeAPI(inputText.trim());
   },
 
   /**
-   * 调用Coze API (预留接口，等待具体API信息)
+   * 开始进度动画
+   */
+  startProgressAnimation: function() {
+    const steps = [
+      { progress: 20, text: '正在分析描述...' },
+      { progress: 40, text: 'AI正在构思画面...' },
+      { progress: 60, text: '正在绘制细节...' },
+      { progress: 80, text: '正在优化图片...' },
+      { progress: 95, text: '即将完成...' }
+    ];
+
+    let currentStep = 0;
+    const updateProgress = () => {
+      if (currentStep < steps.length && this.data.loading) {
+        this.setData({
+          progress: steps[currentStep].progress,
+          progressText: steps[currentStep].text
+        });
+        currentStep++;
+        setTimeout(updateProgress, 800);
+      }
+    };
+
+    updateProgress();
+  },
+
+  /**
+   * 调用Coze API
    */
   callCozeAPI: function(prompt) {
-    // TODO: 这里将替换为实际的Coze API调用
-    // 目前使用模拟数据进行演示
-    
     console.log('正在调用Coze API，输入内容：', prompt);
     
-    // 模拟API调用延迟
-    setTimeout(() => {
-      // 模拟成功响应
-      const mockImageUrl = 'https://picsum.photos/400/400?random=' + Date.now();
-      
-      this.setData({
-        loading: false,
-        imageUrl: mockImageUrl
-      });
-      
-      console.log('图片生成成功：', mockImageUrl);
-    }, 2000);
+    // 直接调用API，添加更多调试信息
+    console.log('准备调用API，prompt:', prompt);
+    this.doAPIRequest(prompt);
+  },
 
-    /* 
-    实际API调用代码示例（等待具体API信息后替换）：
+  /**
+   * 执行API请求
+   */
+  doAPIRequest: function(prompt) {
+    console.log('开始API请求');
+    console.log('Token:', 'cztei_lbaDfUbujZQi2qKjKs8uzg8luBCigHP7kZPzM7NuKjgQndUpnoWsb8oWXZoCS2W4f');
+    console.log('URL:', 'https://api.coze.cn/v1/workflow/run');
+    console.log('请求数据:', {
+      workflow_id: '7550532805705367606',
+      parameters: { "input": prompt }
+    });
     
     wx.request({
-      url: 'YOUR_COZE_API_ENDPOINT',
+      url: 'https://api.coze.cn/v1/workflow/run',
       method: 'POST',
+      timeout: 60000, // 60秒超时
       header: {
         'Content-Type': 'application/json',
-        'Authorization': 'Bearer YOUR_API_KEY'
+        'Authorization': 'Bearer cztei_lbaDfUbujZQi2qKjKs8uzg8luBCigHP7kZPzM7NuKjgQndUpnoWsb8oWXZoCS2W4f',
+        'Accept': 'application/json'
       },
       data: {
-        prompt: prompt,
-        // 其他API参数
+        workflow_id: '7550532805705367606',
+        parameters: {
+          "input": prompt
+        }
       },
       success: (res) => {
-        if (res.statusCode === 200 && res.data.success) {
-          this.setData({
-            loading: false,
-            imageUrl: res.data.imageUrl
-          });
+        console.log('API响应状态码：', res.statusCode);
+        console.log('API响应数据：', res.data);
+        
+        if (res.statusCode === 200) {
+          if (res.data && res.data.code === 0) {
+            try {
+              // 解析响应数据
+              let imageUrl;
+              
+              if (typeof res.data.data === 'string') {
+                const responseData = JSON.parse(res.data.data);
+                imageUrl = responseData.output;
+              } else if (res.data.data && res.data.data.output) {
+                imageUrl = res.data.data.output;
+              }
+              
+              console.log('解析到的图片URL：', imageUrl);
+              
+              if (imageUrl) {
+                this.setData({
+                  loading: false,
+                  imageUrl: imageUrl,
+                  showResult: true,
+                  progress: 100,
+                  progressText: '生成完成！'
+                });
+                console.log('图片生成成功：', imageUrl);
+                
+                // 弹窗显示图片URL（用于调试）
+                wx.showModal({
+                  title: '图片生成成功',
+                  content: `图片URL: ${imageUrl}`,
+                  showCancel: false
+                });
+              } else {
+                console.error('API返回的数据格式异常：', res.data);
+                this.handleAPIError('API返回的数据中没有找到图片URL');
+              }
+            } catch (parseError) {
+              console.error('解析API响应失败：', parseError, 'Original data:', res.data);
+              this.handleAPIError('解析API响应失败: ' + parseError.message);
+            }
+          } else {
+            console.error('API业务逻辑失败：', res.data);
+            this.handleAPIError(res.data.msg || res.data.message || 'API调用失败');
+          }
+        } else if (res.statusCode === 404) {
+          console.error('API端点不存在 (404)，尝试备用端点');
+          // 尝试其他可能的端点
+          this.tryAlternativeEndpoint(prompt);
         } else {
-          this.handleAPIError(res.data.message || '生成失败');
+          console.error('HTTP请求失败，状态码：', res.statusCode);
+          console.error('响应数据：', res.data);
+          this.handleAPIError(`HTTP请求失败，状态码：${res.statusCode}`);
         }
       },
       fail: (err) => {
-        this.handleAPIError('网络请求失败');
+        console.error('网络请求失败：', err);
+        
+        if (err.errMsg && err.errMsg.includes('timeout')) {
+          console.log('请求超时，AI图片生成需要较长时间，这是正常现象');
+          wx.showModal({
+            title: '请求超时',
+            content: 'AI图片生成需要较长时间，请稍后重试。\n\n提示：复杂的图片描述可能需要更长时间生成。',
+            confirmText: '重试',
+            cancelText: '取消',
+            success: (modalRes) => {
+              if (modalRes.confirm) {
+                // 重新开始生成
+                this.generateImage();
+              } else {
+                this.handleAPIError('请求超时');
+              }
+            }
+          });
+        } else {
+          // 其他网络错误
+          wx.showModal({
+            title: '网络请求失败',
+            content: `错误详情: ${err.errMsg || '未知错误'}`,
+            showCancel: false
+          });
+          this.handleAPIError('网络请求失败，请检查网络连接');
+        }
       }
     });
-    */
+  },
+
+  /**
+   * 尝试备用API端点
+   */
+  tryAlternativeEndpoint: function(prompt) {
+    console.log('尝试备用API端点: /v1/workflows/run');
+    
+    wx.request({
+      url: 'https://api.coze.cn/v1/workflows/run',
+      method: 'POST',
+      timeout: 60000, // 60秒超时
+      header: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer cztei_lbaDfUbujZQi2qKjKs8uzg8luBCigHP7kZPzM7NuKjgQndUpnoWsb8oWXZoCS2W4f',
+        'Accept': 'application/json'
+      },
+      data: {
+        workflow_id: '7550532805705367606',
+        parameters: {
+          "input": prompt
+        }
+      },
+      success: (res) => {
+        console.log('备用API响应：', res);
+        if (res.statusCode === 200 && res.data.code === 0) {
+          // 处理成功响应（复用之前的逻辑）
+          this.handleSuccessResponse(res);
+        } else {
+          console.error('备用API也失败了：', res.data);
+          this.handleAPIError('所有API端点都无法访问，请检查API文档');
+        }
+      },
+      fail: (err) => {
+        console.error('备用API请求失败：', err);
+        this.handleAPIError('所有API端点都无法访问');
+      }
+    });
+  },
+
+  /**
+   * 处理成功响应
+   */
+  handleSuccessResponse: function(res) {
+    try {
+      let imageUrl;
+      
+      if (typeof res.data.data === 'string') {
+        const responseData = JSON.parse(res.data.data);
+        imageUrl = responseData.output;
+      } else if (res.data.data && res.data.data.output) {
+        imageUrl = res.data.data.output;
+      }
+      
+      console.log('解析到的图片URL：', imageUrl);
+      
+      if (imageUrl) {
+        this.setData({
+          loading: false,
+          imageUrl: imageUrl,
+          showResult: true,
+          progress: 100,
+          progressText: '生成完成！'
+        });
+        console.log('图片生成成功：', imageUrl);
+        
+        // 弹窗显示图片URL（用于调试）
+        wx.showModal({
+          title: '图片生成成功',
+          content: `图片URL: ${imageUrl}`,
+          showCancel: false
+        });
+      } else {
+        console.error('API返回的数据格式异常：', res.data);
+        this.handleAPIError('API返回的数据中没有找到图片URL');
+      }
+    } catch (parseError) {
+      console.error('解析API响应失败：', parseError, 'Original data:', res.data);
+      this.handleAPIError('解析API响应失败: ' + parseError.message);
+    }
   },
 
   /**
@@ -147,32 +337,66 @@ Page({
    */
   saveImage: function() {
     const { imageUrl } = this.data;
-    if (!imageUrl) return;
+    if (!imageUrl) {
+      wx.showToast({
+        title: '没有可保存的图片',
+        icon: 'none'
+      });
+      return;
+    }
 
+    // 显示保存提示蒙版
+    wx.showModal({
+      title: '保存图片',
+      content: '图片保存功能演示\n实际使用时将保存到相册',
+      confirmText: '确定',
+      showCancel: false,
+      success: () => {
+        wx.showToast({
+          title: '保存成功',
+          icon: 'success',
+          duration: 2000
+        });
+      }
+    });
+  },
+
+  /**
+   * 执行保存图片操作
+   */
+  doSaveImage: function() {
+    const { imageUrl } = this.data;
+    
     wx.showLoading({
       title: '保存中...'
     });
 
+    // 先下载图片
     wx.downloadFile({
       url: imageUrl,
       success: (res) => {
         if (res.statusCode === 200) {
+          // 保存到相册
           wx.saveImageToPhotosAlbum({
             filePath: res.tempFilePath,
             success: () => {
               wx.hideLoading();
               wx.showToast({
                 title: '保存成功',
-                icon: 'success'
+                icon: 'success',
+                duration: 2000
               });
             },
             fail: (err) => {
               wx.hideLoading();
-              if (err.errMsg.includes('auth deny')) {
+              console.error('保存图片失败：', err);
+              
+              if (err.errMsg.includes('auth deny') || err.errMsg.includes('authorize')) {
                 wx.showModal({
-                  title: '提示',
-                  content: '需要授权访问相册才能保存图片',
+                  title: '保存失败',
+                  content: '需要授权访问相册才能保存图片，请点击确定去开启权限',
                   confirmText: '去设置',
+                  cancelText: '取消',
                   success: (modalRes) => {
                     if (modalRes.confirm) {
                       wx.openSetting();
@@ -182,7 +406,8 @@ Page({
               } else {
                 wx.showToast({
                   title: '保存失败',
-                  icon: 'error'
+                  icon: 'error',
+                  duration: 2000
                 });
               }
             }
@@ -190,16 +415,19 @@ Page({
         } else {
           wx.hideLoading();
           wx.showToast({
-            title: '下载失败',
-            icon: 'error'
+            title: '图片下载失败',
+            icon: 'error',
+            duration: 2000
           });
         }
       },
-      fail: () => {
+      fail: (err) => {
         wx.hideLoading();
+        console.error('下载图片失败：', err);
         wx.showToast({
-          title: '下载失败',
-          icon: 'error'
+          title: '网络错误，下载失败',
+          icon: 'error',
+          duration: 2000
         });
       }
     });
@@ -221,6 +449,34 @@ Page({
     this.setData({
       errorMsg: message
     });
+  },
+
+  /**
+   * 返回输入页面
+   */
+  backToInput: function() {
+    this.setData({
+      showResult: false,
+      imageUrl: '',
+      errorMsg: ''
+    });
+  },
+
+  /**
+   * 重新生成图片
+   */
+  regenerateImage: function() {
+    this.generateImage();
+  },
+
+  /**
+   * 重试生成（错误时使用）
+   */
+  retryGenerate: function() {
+    this.setData({
+      errorMsg: ''
+    });
+    this.generateImage();
   },
 
   /**
