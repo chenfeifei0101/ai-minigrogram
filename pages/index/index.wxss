@@ -362,6 +362,43 @@
   width: 100%;
   height: auto;
   display: block;
+  min-height: 200rpx;
+  border-radius: 12rpx;
+  transition: opacity 0.3s ease;
+}
+
+.generated-image.loading {
+  opacity: 0;
+}
+
+.generated-image.loaded {
+  opacity: 1;
+}
+
+/* 图片加载占位符 */
+.image-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 300rpx;
+  background: #f8fafc;
+  border-radius: 12rpx;
+}
+
+.placeholder-spinner {
+  width: 60rpx;
+  height: 60rpx;
+  border: 4rpx solid #e2e8f0;
+  border-top: 4rpx solid #a78bfa;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin-bottom: 24rpx;
+}
+
+.placeholder-text {
+  font-size: 28rpx;
+  color: #94a3b8;
 }
 
 .action-section {

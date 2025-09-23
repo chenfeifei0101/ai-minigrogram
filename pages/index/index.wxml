@@ -52,13 +52,21 @@
     </view>
     
     <view class="image-container fade-in">
+      <!-- 图片加载占位符 -->
+      <view class="image-placeholder" wx:if="{{!imageLoaded && imageUrl}}">
+        <view class="placeholder-spinner"></view>
+        <text class="placeholder-text">图片加载中...</text>
+      </view>
+      
+      <!-- 生成的图片 -->
       <image 
-        class="generated-image" 
+        class="generated-image {{imageLoaded ? 'loaded' : 'loading'}}" 
         src="{{imageUrl}}" 
         mode="aspectFit"
         bindload="onImageLoad"
         binderror="onImageError"
         bindtap="previewImage"
+        hidden="{{!imageLoaded}}"
       ></image>
     </view>
     

@@ -10,7 +10,8 @@ Page({
     errorMsg: '',         // 错误信息
     showResult: false,    // 是否显示结果页面
     progress: 0,          // 加载进度
-    progressText: '正在连接AI服务...'  // 进度文本
+    progressText: '正在连接AI服务...',  // 进度文本
+    imageLoaded: false    // 图片是否加载完成
   },
 
   /**
@@ -273,15 +274,16 @@ Page({
           imageUrl: imageUrl,
           showResult: true,
           progress: 100,
-          progressText: '生成完成！'
+          progressText: '生成完成！',
+          imageLoaded: false  // 重置图片加载状态
         });
         console.log('图片生成成功：', imageUrl);
         
-        // 弹窗显示图片URL（用于调试）
-        wx.showModal({
-          title: '图片生成成功',
-          content: `图片URL: ${imageUrl}`,
-          showCancel: false
+        // 显示成功提示
+        wx.showToast({
+          title: '图片生成成功！',
+          icon: 'success',
+          duration: 2000
         });
       } else {
         console.error('API返回的数据格式异常：', res.data);
@@ -309,6 +311,14 @@ Page({
    */
   onImageLoad: function(e) {
     console.log('图片加载成功', e.detail);
+    this.setData({
+      imageLoaded: true
+    });
+    wx.showToast({
+      title: '图片加载完成',
+      icon: 'success',
+      duration: 1500
+    });
   },
 
   /**
@@ -316,7 +326,17 @@ Page({
    */
   onImageError: function(e) {
     console.error('图片加载失败', e.detail);
-    this.showError('图片加载失败');
+    wx.showModal({
+      title: '图片加载失败',
+      content: '无法显示生成的图片，可能的原因：\n1. 网络连接问题\n2. 图片链接已失效\n\n请尝试重新生成',
+      confirmText: '重新生成',
+      cancelText: '取消',
+      success: (modalRes) => {
+        if (modalRes.confirm) {
+          this.regenerateImage();
+        }
+      }
+    });
   },
 
   /**
@@ -458,7 +478,8 @@ Page({
     this.setData({
       showResult: false,
       imageUrl: '',
-      errorMsg: ''
+      errorMsg: '',
+      imageLoaded: false
     });
   },
 
